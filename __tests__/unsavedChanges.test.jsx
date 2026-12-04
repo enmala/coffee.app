@@ -369,4 +369,42 @@ describe('Borradores pendientes en el editor de pasos y notas de cata', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sí, descartar' }));
     expect(screen.queryByText('Nuevo Grano de Café')).not.toBeInTheDocument();
   });
+
+  test('a discarded pending tasting note does not contaminate the next bean form', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Granos/ }));
+    fireEvent.click(screen.getByText('+ Agregar Grano'));
+    fireEvent.change(screen.getByPlaceholderText('Agregar nota personalizada...'), { target: { value: 'Vainilla' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, descartar' }));
+
+    // Reabrir el formulario: sin texto pendiente ni estado sucio heredado
+    fireEvent.click(screen.getByText('+ Agregar Grano'));
+    expect(screen.getByPlaceholderText('Agregar nota personalizada...')).toHaveValue('');
+    expect(screen.queryByText('Cambios sin guardar')).not.toBeInTheDocument();
+  });
+
+  test('saving a bean form consumes the pending tasting note and leaves a clean next form', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Granos/ }));
+    fireEvent.click(screen.getByText('+ Agregar Grano'));
+    fireEvent.change(screen.getByLabelText('Nombre del Grano*'), { target: { value: 'Grano con nota' } });
+    fireEvent.change(screen.getByPlaceholderText('Agregar nota personalizada...'), { target: { value: 'Vainilla' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar Grano' }));
+    fireEvent.click(screen.getByRole('button', { name: /aceptar/i }));
+
+    // La nota pendiente se incorpora al grano guardado
+    const savedBeans = JSON.parse(localStorage.getItem('coffee_beans_v1'));
+    expect(savedBeans[0].tasting_notes).toContain('Vainilla');
+
+    // Reabrir en edición: sin badge ni texto pendiente residual
+    fireEvent.click(screen.getAllByTitle('Más opciones')[0]);
+    fireEvent.click(screen.getByTitle('Editar grano'));
+    expect(screen.getByPlaceholderText('Agregar nota personalizada...')).toHaveValue('');
+    expect(screen.queryByText('Cambios sin guardar')).not.toBeInTheDocument();
+  });
 });

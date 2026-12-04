@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArchiveIcon, ArrowLeftIcon } from './components/icons/SvgIcons';
 import TimerComponent from './components/TimerComponent';
 import ShareModal from './components/ShareModal';
@@ -35,10 +35,14 @@ export default function App() {
     historySync: historyState.syncWithHistory,
     recipes: recipesState.recipes,
     setRecipeToImport: recipesState.setRecipeToImport,
-    setBeanToImport: beansState.setBeanToImport
+    setBeanToImport: beansState.setBeanToImport,
+    beforePopState: (view) => formGuardRef.current(view)
   });
 
   const recipeLibraryState = useRecipeLibrary({ userRecipes: recipesState.recipes });
+
+  const formGuardRef = useRef(() => null);
+  const [discardTarget, setDiscardTarget] = useState(null);
 
   const {
     recipes,
@@ -58,6 +62,8 @@ export default function App() {
     setSaveSuccessMessage,
     newRecipe,
     setNewRecipe,
+    isRecipeFormDirty,
+    isStepFormDirty,
     stepInput,
     setStepInput,
     stepTitleError,
@@ -105,6 +111,7 @@ export default function App() {
     editingBeanId,
     newBean,
     setNewBean,
+    isBeanFormDirty,
     customTastingNote,
     setCustomTastingNote,
     beanSearchQuery,
@@ -152,6 +159,34 @@ export default function App() {
     handleOpenClearHistory,
     handleTimerComplete
   } = historyState;
+
+  // Guardia de navegación: bloquea el gesto de retroceso (popstate) cuando hay
+  // cambios sin guardar en los formularios de receta o grano.
+  useEffect(() => {
+    formGuardRef.current = (nextView) => {
+      // Editor de pasos abierto con borrador pendiente: bloquea el retroceso
+      const leavingStepEditor =
+        isStepFormOpen && nextView === 'edit-recipe' && isStepFormDirty;
+      if (leavingStepEditor) {
+        setDiscardTarget('step');
+        return { view: 'step-editor', stepIndex: editingStepIndex ?? undefined };
+      }
+
+      const leavingRecipeForm =
+        isCreating && nextView !== 'edit-recipe' && nextView !== 'step-editor';
+      const leavingBeanForm = isEditingBean && nextView !== 'edit-bean';
+
+      if (leavingRecipeForm && isRecipeFormDirty) {
+        setDiscardTarget('recipe');
+        return { view: 'edit-recipe', recipeId: editingRecipeId || undefined };
+      }
+      if (leavingBeanForm && isBeanFormDirty) {
+        setDiscardTarget('bean');
+        return { view: 'edit-bean', beanId: editingBeanId || undefined };
+      }
+      return null;
+    };
+  });
 
   const {
     activeTab,
@@ -231,9 +266,39 @@ export default function App() {
     handleSaveRecipe(e, { showAlert, syncStateWithHistory, safeBack });
   }, [handleSaveRecipe, showAlert, syncStateWithHistory, safeBack]);
 
-  const onCancelForm = useCallback((isSaving) => {
-    handleCancelForm(isSaving, { safeBack, syncStateWithHistory });
-  }, [handleCancelForm, safeBack, syncStateWithHistory]);
+  const onCloseStepEditor = useCallback(() => {
+    handleCloseStepEditor(safeBack);
+  }, [handleCloseStepEditor, safeBack]);
+
+  // Cancelar con cambios sin guardar requiere confirmación previa
+  const onRequestCancelRecipeForm = useCallback(() => {
+    if (isRecipeFormDirty) {
+      setDiscardTarget('recipe');
+      return;
+    }
+    handleCancelForm(false, { safeBack, syncStateWithHistory });
+  }, [isRecipeFormDirty, handleCancelForm, safeBack, syncStateWithHistory]);
+
+  const onConfirmDiscard = useCallback(() => {
+    const target = discardTarget;
+    setDiscardTarget(null);
+    if (target === 'recipe') {
+      handleCancelForm(false, { safeBack, syncStateWithHistory });
+    } else if (target === 'bean') {
+      handleCancelBean(safeBack);
+    } else if (target === 'step') {
+      onCloseStepEditor();
+    }
+  }, [discardTarget, handleCancelForm, handleCancelBean, onCloseStepEditor, safeBack, syncStateWithHistory]);
+
+  // Cancelar el editor de pasos con borrador pendiente requiere confirmación
+  const onRequestCloseStepEditor = useCallback(() => {
+    if (isStepFormDirty) {
+      setDiscardTarget('step');
+      return;
+    }
+    onCloseStepEditor();
+  }, [isStepFormDirty, onCloseStepEditor]);
 
   const onConfirmDeleteRecipe = useCallback(() => {
     handleConfirmDeleteRecipe(showAlert, safeBack);
@@ -250,10 +315,6 @@ export default function App() {
   const onOpenStepEditor = useCallback((idx) => {
     handleOpenStepEditor(idx, navigateTo);
   }, [handleOpenStepEditor, navigateTo]);
-
-  const onCloseStepEditor = useCallback(() => {
-    handleCloseStepEditor(safeBack);
-  }, [handleCloseStepEditor, safeBack]);
 
   const onEditRecipe = useCallback((recipe) => {
     handleEditRecipe(recipe, navigateTo);
@@ -324,8 +385,12 @@ export default function App() {
   }, [handleConfirmDeleteBean, setRecipes, showAlert, safeBack]);
 
   const onCancelBean = useCallback(() => {
+    if (isBeanFormDirty) {
+      setDiscardTarget('bean');
+      return;
+    }
     handleCancelBean(safeBack);
-  }, [handleCancelBean, safeBack]);
+  }, [isBeanFormDirty, handleCancelBean, safeBack]);
 
   const onConfirmImportBean = useCallback(() => {
     confirmImportBean({ showAlert, syncStateWithHistory, setActiveTab });
@@ -470,7 +535,8 @@ export default function App() {
             handleOpenStepEditor={onOpenStepEditor}
             handleCloseStepEditor={onCloseStepEditor}
             handleMoveStep={handleMoveStep}
-            handleCancelForm={onCancelForm}
+            handleCancelForm={onRequestCancelRecipeForm}
+            isDirty={isRecipeFormDirty}
           />
         ) : (
           <div className="space-y-4">
@@ -504,9 +570,13 @@ export default function App() {
                 </svg>
                 <span>Granos</span>
               </button>
+              {/* Separador: el historial es un registro de preparaciones, no un catálogo editable */}
+              <div className="w-px self-stretch bg-slate-200 dark:bg-slate-800 my-1.5 mx-0.5" aria-hidden="true" />
+
               <button
                 onClick={() => setActiveTab('history')}
-                className={`flex-1 pb-2.5 text-center font-bold text-sm border-b-2 transition cursor-pointer flex items-center justify-center gap-1.5 ${activeTab === 'history' ? 'border-amber-800 dark:border-amber-500 text-amber-900 dark:text-amber-500' : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'}`}
+                className={`flex-1 pb-2.5 text-center font-bold text-sm border-b-2 transition cursor-pointer flex items-center justify-center gap-1.5 ${activeTab === 'history' ? 'border-indigo-600 dark:border-indigo-400 text-indigo-700 dark:text-indigo-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'}`}
+                title={`Historial de preparaciones${history.length > 0 ? ` (${history.length} registros)` : ''}`}
               >
                 <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                   <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
@@ -514,6 +584,13 @@ export default function App() {
                   <path d="M12 7v5l4 2" />
                 </svg>
                 <span>Historial</span>
+                {history.length > 0 && (
+                  <span
+                    className={`px-1 min-w-[1.125rem] rounded-full text-[10px] font-bold tabular-nums ${activeTab === 'history' ? 'bg-indigo-100 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'}`}
+                  >
+                    {history.length > 99 ? '99+' : history.length}
+                  </span>
+                )}
               </button>
             </div>
 
@@ -602,7 +679,7 @@ export default function App() {
           setStepInput={setStepInput}
           stepTitleError={stepTitleError}
           setStepTitleError={setStepTitleError}
-          onClose={onCloseStepEditor}
+          onClose={onRequestCloseStepEditor}
           onSave={onAddStepToForm}
         />
         <SettingsModal
@@ -720,6 +797,24 @@ export default function App() {
           handleCancelBean={onCancelBean}
           handleAddTastingNote={handleAddTastingNote}
           handleRemoveTastingNote={handleRemoveTastingNote}
+          isDirty={isBeanFormDirty}
+        />
+
+        <ConfirmModal
+          isOpen={discardTarget !== null}
+          icon="warning"
+          title="Descartar cambios"
+          message={
+            discardTarget === 'bean'
+              ? "Tienes cambios sin guardar en este grano de café. Si descartas la edición, perderás las modificaciones realizadas."
+              : discardTarget === 'step'
+              ? "Tienes cambios sin guardar en este paso. Si descartas la edición, perderás las modificaciones realizadas."
+              : "Tienes cambios sin guardar en esta receta. Si descartas la edición, perderás las modificaciones realizadas."
+          }
+          confirmText="Sí, descartar"
+          cancelText="Seguir editando"
+          onConfirm={onConfirmDiscard}
+          onCancel={() => setDiscardTarget(null)}
         />
 
         <ConfirmModal

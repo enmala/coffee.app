@@ -14,7 +14,8 @@ export default function RecipeFormModal({
   handleOpenStepEditor,
   handleCloseStepEditor,
   handleMoveStep,
-  handleCancelForm
+  handleCancelForm,
+  isDirty = false
 }) {
   const grindLabel = getGrindLabel(newRecipe);
   const computedRatio = calculateRatio(newRecipe.coffee_g, totalStepsWater);
@@ -22,15 +23,26 @@ export default function RecipeFormModal({
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-4 border-b border-slate-200 dark:border-slate-800 pb-2">
+      <div className="flex justify-between items-center gap-2 mb-4 border-b border-slate-200 dark:border-slate-800 pb-2">
         <h2 className="text-lg font-bold text-slate-900 dark:text-white">
           {editingRecipeId ? 'Editar Receta' : 'Nueva Receta'}
         </h2>
-        {isEditingArchived && (
-          <span className="inline-flex items-center gap-1 text-[10px] bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-600 px-2 py-0.5 rounded font-medium">
-            <ArchiveIcon className="w-3 h-3" /> Editando receta archivada
-          </span>
-        )}
+        <div className="flex items-center gap-2 shrink-0">
+          {isDirty && (
+            <span
+              className="inline-flex items-center gap-1.5 text-[10px] bg-amber-100/60 dark:bg-amber-950/20 text-amber-900 dark:text-amber-400 border border-amber-200/20 px-2 py-0.5 rounded font-bold"
+              title="Tienes cambios sin guardar en esta receta"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-600 dark:bg-amber-400" aria-hidden="true" />
+              Cambios sin guardar
+            </span>
+          )}
+          {isEditingArchived && (
+            <span className="inline-flex items-center gap-1 text-[10px] bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-600 px-2 py-0.5 rounded font-medium">
+              <ArchiveIcon className="w-3 h-3" /> Editando receta archivada
+            </span>
+          )}
+        </div>
       </div>
 
       <form onSubmit={handleSaveRecipe} className="space-y-4">
@@ -229,7 +241,7 @@ export default function RecipeFormModal({
           </button>
           <button
             type="submit"
-            className="flex-1 py-2.5 bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white rounded-xl font-bold text-sm transition shadow-sm cursor-pointer text-center"
+            className={`flex-1 py-2.5 bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white rounded-xl font-bold text-sm transition shadow-sm cursor-pointer text-center ${isDirty ? 'ring-2 ring-amber-500/60 dark:ring-amber-400/60' : ''}`}
           >
             Guardar Receta
           </button>

@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { safeGetItem, safeSetItem } from '../utils/storageUtils';
 import { DEFAULT_BEANS } from '../constants/defaultData';
 import { normalizeBean, normalizeBeanRating } from '../utils/beanRating';
+import { cloneFormData, isDeepEqual } from '../utils/formUtils';
 
 const EMPTY_BEAN = {
   name: '',
@@ -30,8 +31,16 @@ export function useBeans() {
   const [isEditingBean, setIsEditingBean] = useState(false);
   const [editingBeanId, setEditingBeanId] = useState(null);
   const [newBean, setNewBean] = useState(EMPTY_BEAN);
+  const [beanFormSnapshot, setBeanFormSnapshot] = useState(null);
   const [customTastingNote, setCustomTastingNote] = useState('');
   const [beanSearchQuery, setBeanSearchQuery] = useState('');
+
+  const isBeanFormDirty = useMemo(
+    () =>
+      beanFormSnapshot !== null &&
+      (!isDeepEqual(newBean, beanFormSnapshot) || customTastingNote.trim() !== ''),
+    [newBean, beanFormSnapshot, customTastingNote]
+  );
   const [beanToDelete, setBeanToDelete] = useState(null);
   const [beanToShare, setBeanToShare] = useState(null);
   const [beanToImport, setBeanToImport] = useState(null);
@@ -48,6 +57,8 @@ export function useBeans() {
       setIsEditingBean(false);
       setEditingBeanId(null);
       setNewBean(EMPTY_BEAN);
+      setCustomTastingNote('');
+      setBeanFormSnapshot(null);
     }
 
     if (state.view === 'share-bean' && state.beanId) {
@@ -86,6 +97,8 @@ export function useBeans() {
     setIsEditingBean(false);
     setEditingBeanId(null);
     setNewBean(EMPTY_BEAN);
+    setCustomTastingNote('');
+    setBeanFormSnapshot(null);
     if (safeBack) safeBack('edit-bean');
   }, []);
 
@@ -115,20 +128,30 @@ export function useBeans() {
       return;
     }
 
+    // Incorporar la nota personalizada pendiente al guardar antes de limpiarla
+    let beanToSave = newBean;
+    const pendingTastingNote = customTastingNote.trim();
+    if (pendingTastingNote && !beanToSave.tasting_notes.includes(pendingTastingNote)) {
+      beanToSave = {
+        ...beanToSave,
+        tasting_notes: [...beanToSave.tasting_notes, pendingTastingNote]
+      };
+    }
+
     const beanData = {
-      ...newBean,
-      name: newBean.name.trim(),
-      roaster: newBean.roaster.trim(),
-      origin: newBean.origin.trim(),
-      region: newBean.region.trim(),
-      farm: newBean.farm.trim(),
-      producer: newBean.producer.trim(),
-      harvest_year: newBean.harvest_year.trim(),
-      variety: newBean.variety.trim(),
-      sca_score: newBean.sca_score ? parseFloat(newBean.sca_score) : null,
-      altitude: newBean.altitude.trim(),
-      notes: newBean.notes.trim(),
-      rating: normalizeBeanRating(newBean.rating)
+      ...beanToSave,
+      name: beanToSave.name.trim(),
+      roaster: beanToSave.roaster.trim(),
+      origin: beanToSave.origin.trim(),
+      region: beanToSave.region.trim(),
+      farm: beanToSave.farm.trim(),
+      producer: beanToSave.producer.trim(),
+      harvest_year: beanToSave.harvest_year.trim(),
+      variety: beanToSave.variety.trim(),
+      sca_score: beanToSave.sca_score ? parseFloat(beanToSave.sca_score) : null,
+      altitude: beanToSave.altitude.trim(),
+      notes: beanToSave.notes.trim(),
+      rating: normalizeBeanRating(beanToSave.rating)
     };
 
     if (editingBeanId) {
@@ -144,10 +167,10 @@ export function useBeans() {
     }
 
     handleCancelBean(safeBack);
-  }, [newBean, editingBeanId, handleCancelBean]);
+  }, [newBean, customTastingNote, editingBeanId, handleCancelBean]);
 
   const handleStartEditBean = useCallback((bean, navigateTo) => {
-    setNewBean({
+    const formData = {
       name: bean.name,
       roaster: bean.roaster || '',
       origin: bean.origin || '',
@@ -164,7 +187,10 @@ export function useBeans() {
       tasting_notes: bean.tasting_notes || [],
       notes: bean.notes || '',
       rating: normalizeBeanRating(bean.rating)
-    });
+    };
+    setNewBean(formData);
+    setBeanFormSnapshot(cloneFormData(formData));
+    setCustomTastingNote('');
     setEditingBeanId(bean.id);
     setIsEditingBean(true);
     navigateTo('edit-bean', { beanId: bean.id });
@@ -172,6 +198,8 @@ export function useBeans() {
 
   const handleStartNewBean = useCallback((navigateTo) => {
     setNewBean(EMPTY_BEAN);
+    setBeanFormSnapshot(cloneFormData(EMPTY_BEAN));
+    setCustomTastingNote('');
     setEditingBeanId(null);
     setIsEditingBean(true);
     navigateTo('edit-bean');
@@ -240,6 +268,7 @@ export function useBeans() {
     setEditingBeanId,
     newBean,
     setNewBean,
+    isBeanFormDirty,
     customTastingNote,
     setCustomTastingNote,
     beanSearchQuery,

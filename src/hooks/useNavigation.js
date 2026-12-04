@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { safeGetItem, safeSetItem } from '../utils/storageUtils';
 import { decompressRecipe, decompressBean } from '../utils/coffeeUtils';
 
-export function useNavigation({ recipesSync, beansSync, historySync, recipes, setRecipeToImport, setBeanToImport }) {
+export function useNavigation({ recipesSync, beansSync, historySync, recipes, setRecipeToImport, setBeanToImport, beforePopState }) {
   const [activeTab, setActiveTab] = useState('recipes');
   const [activeRecipe, setActiveRecipe] = useState(null);
   const [autoStartTimer, setAutoStartTimer] = useState(false);
@@ -147,12 +147,23 @@ export function useNavigation({ recipesSync, beansSync, historySync, recipes, se
     const handlePopState = (event) => {
       const state = event.state;
       if (!state) return;
+
+      // Guardia de cambios sin guardar: si BeforePopState devuelve un estado,
+      // la navegación se bloquea y se restaura la vista actual del historial.
+      if (beforePopState) {
+        const restoreState = beforePopState(state.view);
+        if (restoreState) {
+          window.history.pushState(restoreState, '');
+          return;
+        }
+      }
+
       syncStateWithHistory(state);
     };
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [syncStateWithHistory]);
+  }, [syncStateWithHistory, beforePopState]);
 
   useEffect(() => {
     if (!window.history.state) {

@@ -11,7 +11,8 @@ export default function BeanFormModal({
   handleSaveBean,
   handleCancelBean,
   handleAddTastingNote,
-  handleRemoveTastingNote
+  handleRemoveTastingNote,
+  isDirty = false
 }) {
   if (!isOpen) return null;
 
@@ -21,17 +22,29 @@ export default function BeanFormModal({
         onSubmit={handleSaveBean}
         className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-xl max-h-[85vh] overflow-y-auto space-y-4 border border-slate-100 dark:border-slate-800 text-left"
       >
-        <div className="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div className="flex justify-between items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
           <h3 className="text-lg font-bold text-slate-900 dark:text-white">
             {editingBeanId ? 'Editar Grano de Café' : 'Nuevo Grano de Café'}
           </h3>
-          <button
-            type="button"
-            onClick={handleCancelBean}
-            className="text-slate-400 dark:text-slate-300 hover:text-slate-600 dark:hover:text-slate-200 text-xl font-bold leading-none cursor-pointer"
-          >
-            &times;
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {isDirty && (
+              <span
+                className="inline-flex items-center gap-1.5 text-[10px] bg-amber-100/60 dark:bg-amber-950/20 text-amber-900 dark:text-amber-400 border border-amber-200/20 px-2 py-0.5 rounded font-bold"
+                title="Tienes cambios sin guardar en este grano"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-600 dark:bg-amber-400" aria-hidden="true" />
+                Cambios sin guardar
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={handleCancelBean}
+              className="text-slate-400 dark:text-slate-300 hover:text-slate-600 dark:hover:text-slate-200 text-xl font-bold leading-none cursor-pointer"
+              title="Cerrar"
+            >
+              &times;
+            </button>
+          </div>
         </div>
 
         <div className="space-y-3">
@@ -325,7 +338,7 @@ export default function BeanFormModal({
           </button>
           <button
             type="submit"
-            className="flex-1 py-2.5 bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white rounded-xl font-bold text-sm transition shadow-sm cursor-pointer"
+            className={`flex-1 py-2.5 bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white rounded-xl font-bold text-sm transition shadow-sm cursor-pointer ${isDirty ? 'ring-2 ring-amber-500/60 dark:ring-amber-400/60' : ''}`}
           >
             Guardar Grano
           </button>

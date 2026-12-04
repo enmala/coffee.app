@@ -49,12 +49,20 @@ export function useRecipes() {
   const [newRecipe, setNewRecipe] = useState(EMPTY_RECIPE);
   const [recipeFormSnapshot, setRecipeFormSnapshot] = useState(null);
   const [stepInput, setStepInput] = useState(EMPTY_STEP_INPUT);
+  const [stepFormSnapshot, setStepFormSnapshot] = useState(null);
   const [stepTitleError, setStepTitleError] = useState(false);
   const [isStepFormOpen, setIsStepFormOpen] = useState(false);
 
-  const isRecipeFormDirty = useMemo(
-    () => recipeFormSnapshot !== null && !isDeepEqual(newRecipe, recipeFormSnapshot),
-    [newRecipe, recipeFormSnapshot]
+  const isRecipeFormDirty = useMemo(() => {
+    if (recipeFormSnapshot === null) return false;
+    if (!isDeepEqual(newRecipe, recipeFormSnapshot)) return true;
+    // Un paso en edición con cambios pendientes también cuenta como trabajo sin guardar
+    return stepFormSnapshot !== null && !isDeepEqual(stepInput, stepFormSnapshot);
+  }, [newRecipe, recipeFormSnapshot, stepInput, stepFormSnapshot]);
+
+  const isStepFormDirty = useMemo(
+    () => stepFormSnapshot !== null && !isDeepEqual(stepInput, stepFormSnapshot),
+    [stepInput, stepFormSnapshot]
   );
 
   const [recipeFilterMode, setRecipeFilterMode] = useState(() => {
@@ -117,6 +125,7 @@ export function useRecipes() {
   }, []);
 
   const syncWithHistory = useCallback((state) => {
+    setIsStepFormOpen(state.view === 'step-editor');
     if (state.view === 'edit-recipe') {
       setIsCreating(true);
       setEditingRecipeId(state.recipeId || null);
@@ -126,6 +135,7 @@ export function useRecipes() {
       setNewRecipe(EMPTY_RECIPE);
       setRecipeFormSnapshot(null);
       setStepInput(EMPTY_STEP_INPUT);
+      setStepFormSnapshot(null);
       setEditingStepIndex(null);
     }
 
@@ -175,6 +185,7 @@ export function useRecipes() {
   const handleCloseStepEditor = useCallback((safeBack) => {
     setIsStepFormOpen(false);
     setStepInput(EMPTY_STEP_INPUT);
+    setStepFormSnapshot(null);
     setEditingStepIndex(null);
     setStepTitleError(false);
     safeBack('step-editor');
@@ -189,6 +200,7 @@ export function useRecipes() {
     setNewRecipe(EMPTY_RECIPE);
     setRecipeFormSnapshot(null);
     setStepInput(EMPTY_STEP_INPUT);
+    setStepFormSnapshot(null);
     setStepTitleError(false);
 
     if (originalRecipeToRestore) {
@@ -478,19 +490,23 @@ export function useRecipes() {
   }, [stepInput, editingStepIndex, handleCloseStepEditor]);
 
   const handleOpenStepEditor = useCallback((idx = null, navigateTo) => {
+    let stepBaseline;
     if (idx !== null) {
       const step = newRecipe.steps[idx];
-      setStepInput({
+      stepBaseline = {
         title: step.title,
         water_g: step.water_g,
         duration_s: step.duration_s,
         instruction: step.instruction || ''
-      });
+      };
+      setStepInput(stepBaseline);
       setEditingStepIndex(idx);
     } else {
+      stepBaseline = { ...EMPTY_STEP_INPUT };
       setStepInput(EMPTY_STEP_INPUT);
       setEditingStepIndex(null);
     }
+    setStepFormSnapshot(cloneFormData(stepBaseline));
     setStepTitleError(false);
     setIsStepFormOpen(true);
     navigateTo('step-editor', { stepIndex: idx });
@@ -613,6 +629,7 @@ export function useRecipes() {
     newRecipe,
     setNewRecipe,
     isRecipeFormDirty,
+    isStepFormDirty,
     stepInput,
     setStepInput,
     stepTitleError,

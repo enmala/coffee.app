@@ -36,8 +36,10 @@ export function useBeans() {
   const [beanSearchQuery, setBeanSearchQuery] = useState('');
 
   const isBeanFormDirty = useMemo(
-    () => beanFormSnapshot !== null && !isDeepEqual(newBean, beanFormSnapshot),
-    [newBean, beanFormSnapshot]
+    () =>
+      beanFormSnapshot !== null &&
+      (!isDeepEqual(newBean, beanFormSnapshot) || customTastingNote.trim() !== ''),
+    [newBean, beanFormSnapshot, customTastingNote]
   );
   const [beanToDelete, setBeanToDelete] = useState(null);
   const [beanToShare, setBeanToShare] = useState(null);

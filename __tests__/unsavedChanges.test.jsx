@@ -196,3 +196,177 @@ describe('Indicador de cambios sin guardar', () => {
     expect(JSON.parse(localStorage.getItem('coffee_beans_v1'))[0].name).toBe('Grano guardado');
   });
 });
+
+describe('Borradores pendientes en el editor de pasos y notas de cata', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    window.alert = vi.fn();
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  test('a pending step draft marks the recipe form as dirty', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByText('+ Nueva Receta'));
+    fireEvent.click(screen.getByText('+ Agregar Paso'));
+
+    // Sin tocar el borrador no hay cambios
+    expect(screen.queryByText('Cambios sin guardar')).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText('Título del paso'), { target: { value: 'Borrador pendiente' } });
+    expect(screen.getByText('Cambios sin guardar')).toBeInTheDocument();
+  });
+
+  test('cancelling the step editor with a pending draft requires confirmation', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByText('+ Nueva Receta'));
+    fireEvent.click(screen.getByText('+ Agregar Paso'));
+    fireEvent.change(screen.getByPlaceholderText('Título del paso'), { target: { value: 'Borrador pendiente' } });
+
+    fireEvent.click(screen.getByText('Cancelar edición'));
+    expect(screen.getByText('Descartar cambios')).toBeInTheDocument();
+    expect(screen.getByText(/perderás las modificaciones realizadas/i)).toBeInTheDocument();
+
+    // Seguir editando conserva el borrador y el modal de paso
+    fireEvent.click(screen.getByRole('button', { name: 'Seguir editando' }));
+    expect(screen.queryByText('Descartar cambios')).not.toBeInTheDocument();
+    expect(screen.getByText('Cancelar edición')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Título del paso')).toHaveValue('Borrador pendiente');
+
+    // Al confirmar, el modal de paso se cierra y el formulario de receta sigue abierto
+    fireEvent.click(screen.getByText('Cancelar edición'));
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, descartar' }));
+    expect(screen.queryByText('Cancelar edición')).not.toBeInTheDocument();
+    expect(screen.getByText('Nueva Receta')).toBeInTheDocument();
+  });
+
+  test('cancelling the step editor with a clean draft closes it directly', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByText('+ Nueva Receta'));
+    fireEvent.click(screen.getByText('+ Agregar Paso'));
+
+    fireEvent.click(screen.getByText('Cancelar edición'));
+    expect(screen.queryByText('Descartar cambios')).not.toBeInTheDocument();
+    expect(screen.queryByText('Cancelar edición')).not.toBeInTheDocument();
+    expect(screen.getByText('Nueva Receta')).toBeInTheDocument();
+  });
+
+  test('browser back from the step editor is blocked while a draft is pending', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByText('+ Nueva Receta'));
+    fireEvent.click(screen.getByText('+ Agregar Paso'));
+    fireEvent.change(screen.getByPlaceholderText('Título del paso'), { target: { value: 'Borrador protegido' } });
+
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: { view: 'edit-recipe' } }));
+    });
+
+    // El modal de paso sigue abierto y se pide confirmación
+    expect(screen.getByText('Cancelar edición')).toBeInTheDocument();
+    expect(screen.getByText('Descartar cambios')).toBeInTheDocument();
+
+    // "Seguir editando" mantiene el borrador intacto
+    fireEvent.click(screen.getByRole('button', { name: 'Seguir editando' }));
+    expect(screen.getByPlaceholderText('Título del paso')).toHaveValue('Borrador protegido');
+
+    // Al confirmar, el modal de paso se cierra y el formulario de receta permanece
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: { view: 'edit-recipe' } }));
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, descartar' }));
+    expect(screen.queryByText('Cancelar edición')).not.toBeInTheDocument();
+    expect(screen.getByText('Nueva Receta')).toBeInTheDocument();
+  });
+
+  test('browser back from the step editor with a clean draft closes the modal and keeps the recipe form', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByText('+ Nueva Receta'));
+    fireEvent.click(screen.getByText('+ Agregar Paso'));
+
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: { view: 'edit-recipe' } }));
+    });
+
+    // Sin borrador pendiente la navegación continúa: el modal de paso se cierra
+    // y el formulario de receta sigue abierto (sin modal huérfano)
+    expect(screen.queryByText('Descartar cambios')).not.toBeInTheDocument();
+    expect(screen.queryByText('Cancelar edición')).not.toBeInTheDocument();
+    expect(screen.getByText('Nueva Receta')).toBeInTheDocument();
+
+    // Un retroceso adicional cierra también el formulario limpio
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: { view: 'main' } }));
+    });
+    expect(screen.queryByText('Nueva Receta')).not.toBeInTheDocument();
+  });
+
+  test('step editor modal does not stay orphaned when leaving to main via history', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByText('+ Nueva Receta'));
+    fireEvent.click(screen.getByText('+ Agregar Paso'));
+
+    // Salto directo del editor de pasos a la vista principal
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: { view: 'main' } }));
+    });
+
+    expect(screen.queryByText('Cancelar edición')).not.toBeInTheDocument();
+    expect(screen.queryByText('Nueva Receta')).not.toBeInTheDocument();
+  });
+
+  test('a typed but unsubmitted tasting note marks the bean form as dirty', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Granos/ }));
+    fireEvent.click(screen.getByText('+ Agregar Grano'));
+    expect(screen.queryByText('Cambios sin guardar')).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText('Agregar nota personalizada...'), { target: { value: 'Vainilla' } });
+    expect(screen.getByText('Cambios sin guardar')).toBeInTheDocument();
+
+    // Un texto solo con espacios no cuenta como cambio
+    fireEvent.change(screen.getByPlaceholderText('Agregar nota personalizada...'), { target: { value: '   ' } });
+    expect(screen.queryByText('Cambios sin guardar')).not.toBeInTheDocument();
+  });
+
+  test('cancelling the bean form with a pending tasting note requires confirmation', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Granos/ }));
+    fireEvent.click(screen.getByText('+ Agregar Grano'));
+    fireEvent.change(screen.getByPlaceholderText('Agregar nota personalizada...'), { target: { value: 'Vainilla' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByText('Descartar cambios')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, descartar' }));
+    expect(screen.queryByText('Nuevo Grano de Café')).not.toBeInTheDocument();
+  });
+
+  test('browser back is blocked by a pending tasting note in the bean form', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Granos/ }));
+    fireEvent.click(screen.getByText('+ Agregar Grano'));
+    fireEvent.change(screen.getByPlaceholderText('Agregar nota personalizada...'), { target: { value: 'Vainilla' } });
+
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: { view: 'main' } }));
+    });
+
+    expect(screen.getByText('Nuevo Grano de Café')).toBeInTheDocument();
+    expect(screen.getByText('Descartar cambios')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, descartar' }));
+    expect(screen.queryByText('Nuevo Grano de Café')).not.toBeInTheDocument();
+  });
+});

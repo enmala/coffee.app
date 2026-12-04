@@ -63,6 +63,7 @@ export default function App() {
     newRecipe,
     setNewRecipe,
     isRecipeFormDirty,
+    isStepFormDirty,
     stepInput,
     setStepInput,
     stepTitleError,
@@ -163,6 +164,14 @@ export default function App() {
   // cambios sin guardar en los formularios de receta o grano.
   useEffect(() => {
     formGuardRef.current = (nextView) => {
+      // Editor de pasos abierto con borrador pendiente: bloquea el retroceso
+      const leavingStepEditor =
+        isStepFormOpen && nextView === 'edit-recipe' && isStepFormDirty;
+      if (leavingStepEditor) {
+        setDiscardTarget('step');
+        return { view: 'step-editor', stepIndex: editingStepIndex ?? undefined };
+      }
+
       const leavingRecipeForm =
         isCreating && nextView !== 'edit-recipe' && nextView !== 'step-editor';
       const leavingBeanForm = isEditingBean && nextView !== 'edit-bean';
@@ -257,6 +266,10 @@ export default function App() {
     handleSaveRecipe(e, { showAlert, syncStateWithHistory, safeBack });
   }, [handleSaveRecipe, showAlert, syncStateWithHistory, safeBack]);
 
+  const onCloseStepEditor = useCallback(() => {
+    handleCloseStepEditor(safeBack);
+  }, [handleCloseStepEditor, safeBack]);
+
   // Cancelar con cambios sin guardar requiere confirmación previa
   const onRequestCancelRecipeForm = useCallback(() => {
     if (isRecipeFormDirty) {
@@ -273,8 +286,19 @@ export default function App() {
       handleCancelForm(false, { safeBack, syncStateWithHistory });
     } else if (target === 'bean') {
       handleCancelBean(safeBack);
+    } else if (target === 'step') {
+      onCloseStepEditor();
     }
-  }, [discardTarget, handleCancelForm, handleCancelBean, safeBack, syncStateWithHistory]);
+  }, [discardTarget, handleCancelForm, handleCancelBean, onCloseStepEditor, safeBack, syncStateWithHistory]);
+
+  // Cancelar el editor de pasos con borrador pendiente requiere confirmación
+  const onRequestCloseStepEditor = useCallback(() => {
+    if (isStepFormDirty) {
+      setDiscardTarget('step');
+      return;
+    }
+    onCloseStepEditor();
+  }, [isStepFormDirty, onCloseStepEditor]);
 
   const onConfirmDeleteRecipe = useCallback(() => {
     handleConfirmDeleteRecipe(showAlert, safeBack);
@@ -291,10 +315,6 @@ export default function App() {
   const onOpenStepEditor = useCallback((idx) => {
     handleOpenStepEditor(idx, navigateTo);
   }, [handleOpenStepEditor, navigateTo]);
-
-  const onCloseStepEditor = useCallback(() => {
-    handleCloseStepEditor(safeBack);
-  }, [handleCloseStepEditor, safeBack]);
 
   const onEditRecipe = useCallback((recipe) => {
     handleEditRecipe(recipe, navigateTo);
@@ -659,7 +679,7 @@ export default function App() {
           setStepInput={setStepInput}
           stepTitleError={stepTitleError}
           setStepTitleError={setStepTitleError}
-          onClose={onCloseStepEditor}
+          onClose={onRequestCloseStepEditor}
           onSave={onAddStepToForm}
         />
         <SettingsModal
@@ -787,6 +807,8 @@ export default function App() {
           message={
             discardTarget === 'bean'
               ? "Tienes cambios sin guardar en este grano de café. Si descartas la edición, perderás las modificaciones realizadas."
+              : discardTarget === 'step'
+              ? "Tienes cambios sin guardar en este paso. Si descartas la edición, perderás las modificaciones realizadas."
               : "Tienes cambios sin guardar en esta receta. Si descartas la edición, perderás las modificaciones realizadas."
           }
           confirmText="Sí, descartar"

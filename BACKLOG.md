@@ -36,15 +36,17 @@ Los agentes de IA deben leer este archivo para saber qué implementar a continua
   - *Etiquetas:* [Prioridad: Media] [Complejidad: Baja]
   - *Descripción:* Emitir avisos anticipados sutiles (pulsos hápticos o pitidos cortos a los 3, 2 y 1 segundos restantes de cada paso) para que el barista prepare el vertido antes de que el paso concluya. Además, diferenciar acústicamente el tono de finalización completa de la receta respecto al cambio de paso intermedio.
 
-- [ ] **Mejoras de Interfaz**
+- [x] **Mejoras de Interfaz**
   - *Etiquetas:* [Prioridad: Media] [Complejidad: Baja]
-  - [ ] En los formularios de edición de recetas y granos agregar un indicador de cambios sin guardar.
+  - [x] En los formularios de edición de recetas y granos agregar un indicador de cambios sin guardar.
   - [x] En la edición de recetas mostrar un resumen en tiempo real (pasos totales, agua acumulada, tiempo total)
-  - [ ] Diferenciar tab de historial de los de recetas y granos
+  - [x] Diferenciar tab de historial de los de recetas y granos
 
 ---
 
 ## ✅ Completado
+- [x] **Indicador de cambios sin guardar en formularios (`v1.22.0`)**: detección de estado "sucio" en los formularios de receta y grano mediante snapshot inmutable del estado inicial al abrir el formulario (nuevo, edición o duplicado) y comparación profunda (`isDeepEqual`/`cloneFormData` en `src/utils/formUtils.js`); badge ámbar "Cambios sin guardar" con punto pulsante en la cabecera de ambos formularios, énfasis visual en el botón Guardar y confirmación de descarte (variante `warning` de `ConfirmModal`) al cancelar vía botón "Cancelar", cerrar (×) o gesto de retroceso del navegador/TWA (guardia `beforePopState` en `useNavigation` que restaura la entrada del historial y bloquea la navegación); las recetas duplicadas parten limpias porque la copia es la nueva línea base, y los tests cubren badge, revertir cambios, cancelación directa en formularios limpios, confirmación de descarte, bloqueo por popstate en recetas y granos, guardianía al guardar y 17 casos nuevos en `__tests__/unsavedChanges.test.jsx`.
+- [x] **Diferenciación visual del tab de Historial (`v1.22.0`)**: separador vertical entre las pestañas de catálogo (Recetas/Granos) y el registro histórico, acento índigo propio al activarse el tab (distinto del ámbar de marca) y contador compacto de registros tipo badge (`text-[10px]`, mínimo ancho, tope `99+`, oculto cuando el historial está vacío) dimensionado para no saturar pantallas móviles, con `title` accesible que informa la cantidad de registros; cobertura en `__tests__/historyTab.test.jsx` (badge visible/oculto, tope 99+, acento índigo vs ámbar, separador aria-hidden y render de entradas con valoración y descriptores).
 - [x] **Clasificación personal de granos con estrellas (`v1.21.0`)**: valoración personal opcional de 1 a 5 estrellas editable desde el formulario o mediante una acción rápida desde la tarjeta, con opción de dejar el grano sin valorar; visualización en tarjetas y vista previa de importación, controles compactos de filtro por valoración y orden ascendente/descendente; persistencia retrocompatible en `localStorage`, preservación en JSON/enlaces compartidos y normalización de importaciones inválidas, con cobertura para creación, edición completa o rápida, retirada de valoración, filtros, orden, importación y serialización.
 - [x] **Rediseño compacto y accesible de Configuración (`v1.20.4`)**: cabecera e importación fijas, cuerpo desplazable independiente, preferencias agrupadas con switches, enlace redundante de “Acerca de” retirado, cierre accesible de 44 px, bloqueo de scroll, focus trap, restauración de foco y cierre con `Escape`, con adaptación móvil tipo bottom sheet y pruebas dedicadas.
 - [x] **Títulos de pasos visibles en el temporizador (`v1.20.3`)**: traslado del título fuera del anillo y debajo del tiempo transcurrido, con ajuste multilínea para evitar truncamientos en nombres largos y mejora de su anuncio accesible.

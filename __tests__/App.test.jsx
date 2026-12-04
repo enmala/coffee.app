@@ -1033,8 +1033,11 @@ describe('App Component', () => {
     // Test selecting a different method
     const selectElem = screen.getByText('Chemex').closest('select');
     fireEvent.change(selectElem, { target: { value: 'Hario Switch' } });
-    
+
+    // Cancelar con cambios sin guardar abre la confirmación de descarte
     fireEvent.click(screen.getByText('Cancelar'));
+    expect(screen.getByText('Descartar cambios')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, descartar' }));
 
     // Open summary of the custom recipe
     fireEvent.click(screen.getByText('No Grind Size Recipe').closest('.group'));

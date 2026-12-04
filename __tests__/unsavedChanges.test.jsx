@@ -1,0 +1,198 @@
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
+import { render, screen, fireEvent, act } from '@testing-library/react';
+import App from '../src/App';
+
+describe('Indicador de cambios sin guardar', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    window.alert = vi.fn();
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  test('recipe form hides the badge when untouched and shows it after editing', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByText('+ Nueva Receta'));
+    expect(screen.queryByText('Cambios sin guardar')).not.toBeInTheDocument();
+
+    const nameInput = screen.getByPlaceholderText('Ej: Mi V60 Balanceado');
+    fireEvent.change(nameInput, { target: { value: 'V60 de prueba' } });
+    expect(screen.getByText('Cambios sin guardar')).toBeInTheDocument();
+
+    // Al revertir el cambio, el indicador desaparece
+    fireEvent.change(nameInput, { target: { value: '' } });
+    expect(screen.queryByText('Cambios sin guardar')).not.toBeInTheDocument();
+  });
+
+  test('clean recipe form cancels directly without confirmation', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByText('+ Nueva Receta'));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+
+    expect(screen.queryByText('Descartar cambios')).not.toBeInTheDocument();
+    expect(screen.queryByText('Nueva Receta')).not.toBeInTheDocument();
+  });
+
+  test('dirty recipe form requires confirmation before discarding', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByText('+ Nueva Receta'));
+    fireEvent.change(screen.getByPlaceholderText('Ej: Mi V60 Balanceado'), { target: { value: 'Receta sucia' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByText('Descartar cambios')).toBeInTheDocument();
+    expect(screen.getByText(/perderás las modificaciones realizadas/i)).toBeInTheDocument();
+
+    // "Seguir editando" mantiene el formulario abierto
+    fireEvent.click(screen.getByRole('button', { name: 'Seguir editando' }));
+    expect(screen.queryByText('Descartar cambios')).not.toBeInTheDocument();
+    expect(screen.getByText('Nueva Receta')).toBeInTheDocument();
+
+    // Confirmar el descarte cierra el formulario
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, descartar' }));
+    expect(screen.queryByText('Nueva Receta')).not.toBeInTheDocument();
+  });
+
+  test('editing an existing recipe flags unsaved changes only after a modification', () => {
+    render(<App />);
+
+    const recipeCard = screen.getByText('Método 4:6 (Tetsu Kasuya)').closest('.group');
+    fireEvent.click(recipeCard.querySelector('button[title="Más opciones"]'));
+    fireEvent.click(screen.getByText(/^Editar$/));
+
+    expect(screen.getByText('Editar Receta')).toBeInTheDocument();
+    expect(screen.queryByText('Cambios sin guardar')).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText('Ej: Mi V60 Balanceado'), { target: { value: 'Renombrada' } });
+    expect(screen.getByText('Cambios sin guardar')).toBeInTheDocument();
+  });
+
+  test('a duplicated recipe starts clean because the copy is the new baseline', () => {
+    render(<App />);
+
+    const recipeCard = screen.getByText('Aeropress Tradicional').closest('.group');
+    fireEvent.click(recipeCard.querySelector('button[title="Más opciones"]'));
+    fireEvent.click(screen.getByText('Duplicar'));
+
+    expect(screen.getByPlaceholderText('Ej: Mi V60 Balanceado')).toHaveValue('Aeropress Tradicional (Copia)');
+    expect(screen.queryByText('Cambios sin guardar')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByText('Descartar cambios')).not.toBeInTheDocument();
+  });
+
+  test('adding a step marks the recipe form as dirty', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByText('+ Nueva Receta'));
+    fireEvent.click(screen.getByText('+ Agregar Paso'));
+    fireEvent.change(screen.getByPlaceholderText('Título del paso'), { target: { value: 'Preinfusión' } });
+    fireEvent.click(screen.getByText('+ Agregar Paso a la lista'));
+
+    expect(screen.getByText('Cambios sin guardar')).toBeInTheDocument();
+  });
+
+  test('browser back gesture is blocked while the recipe form is dirty', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByText('+ Nueva Receta'));
+    fireEvent.change(screen.getByPlaceholderText('Ej: Mi V60 Balanceado'), { target: { value: 'No perder esto' } });
+
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: { view: 'main' } }));
+    });
+
+    // El formulario sigue abierto y se pide confirmación
+    expect(screen.getByText('Nueva Receta')).toBeInTheDocument();
+    expect(screen.getByText('Descartar cambios')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Seguir editando' }));
+    expect(screen.queryByText('Descartar cambios')).not.toBeInTheDocument();
+    expect(screen.getByText('Nueva Receta')).toBeInTheDocument();
+
+    // Un segundo gesto de retroceso vuelve a bloquearse
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: { view: 'main' } }));
+    });
+    expect(screen.getByText('Descartar cambios')).toBeInTheDocument();
+
+    // Al confirmar, el formulario se cierra definitivamente
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, descartar' }));
+    expect(screen.queryByText('Nueva Receta')).not.toBeInTheDocument();
+  });
+
+  test('browser back gesture is not blocked when the recipe form is clean', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByText('+ Nueva Receta'));
+
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: { view: 'main' } }));
+    });
+
+    expect(screen.queryByText('Descartar cambios')).not.toBeInTheDocument();
+    expect(screen.queryByText('Nueva Receta')).not.toBeInTheDocument();
+  });
+
+  test('bean form shows the dirty badge and confirms discard via close button and Cancelar', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Granos/ }));
+    fireEvent.click(screen.getByText('+ Agregar Grano'));
+    expect(screen.queryByText('Cambios sin guardar')).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Nombre del Grano*'), { target: { value: 'Grano sin guardar' } });
+    expect(screen.getByText('Cambios sin guardar')).toBeInTheDocument();
+
+    // El botón de cierre (×) también pide confirmación
+    fireEvent.click(screen.getByTitle('Cerrar'));
+    expect(screen.getByText('Descartar cambios')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Seguir editando' }));
+    expect(screen.queryByText('Descartar cambios')).not.toBeInTheDocument();
+    expect(screen.getByText('Nuevo Grano de Café')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, descartar' }));
+    expect(screen.queryByText('Nuevo Grano de Café')).not.toBeInTheDocument();
+  });
+
+  test('browser back gesture is blocked while the bean form is dirty', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Granos/ }));
+    fireEvent.click(screen.getByText('+ Agregar Grano'));
+    fireEvent.change(screen.getByLabelText('Nombre del Grano*'), { target: { value: 'Grano protegido' } });
+
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: { view: 'main' } }));
+    });
+
+    expect(screen.getByText('Nuevo Grano de Café')).toBeInTheDocument();
+    expect(screen.getByText('Descartar cambios')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, descartar' }));
+    expect(screen.queryByText('Nuevo Grano de Café')).not.toBeInTheDocument();
+  });
+
+  test('saving a bean form closes it without discard confirmation', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Granos/ }));
+    fireEvent.click(screen.getByText('+ Agregar Grano'));
+    fireEvent.change(screen.getByLabelText('Nombre del Grano*'), { target: { value: 'Grano guardado' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar Grano' }));
+    fireEvent.click(screen.getByRole('button', { name: /aceptar/i }));
+
+    expect(screen.queryByText('Nuevo Grano de Café')).not.toBeInTheDocument();
+    expect(screen.queryByText('Descartar cambios')).not.toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('coffee_beans_v1'))[0].name).toBe('Grano guardado');
+  });
+});

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { safeGetItem, safeSetItem } from '../utils/storageUtils';
 import { DEFAULT_RECIPES } from '../constants/defaultData';
+import { cloneFormData, isDeepEqual } from '../utils/formUtils';
 
 const EMPTY_RECIPE = {
   name: '',
@@ -46,9 +47,15 @@ export function useRecipes() {
   const [saveSuccessMessage, setSaveSuccessMessage] = useState(null);
 
   const [newRecipe, setNewRecipe] = useState(EMPTY_RECIPE);
+  const [recipeFormSnapshot, setRecipeFormSnapshot] = useState(null);
   const [stepInput, setStepInput] = useState(EMPTY_STEP_INPUT);
   const [stepTitleError, setStepTitleError] = useState(false);
   const [isStepFormOpen, setIsStepFormOpen] = useState(false);
+
+  const isRecipeFormDirty = useMemo(
+    () => recipeFormSnapshot !== null && !isDeepEqual(newRecipe, recipeFormSnapshot),
+    [newRecipe, recipeFormSnapshot]
+  );
 
   const [recipeFilterMode, setRecipeFilterMode] = useState(() => {
     return safeGetItem('coffee_recipe_filter_mode_v1', 'active', (v) =>
@@ -117,6 +124,7 @@ export function useRecipes() {
       setIsCreating(false);
       setEditingRecipeId(null);
       setNewRecipe(EMPTY_RECIPE);
+      setRecipeFormSnapshot(null);
       setStepInput(EMPTY_STEP_INPUT);
       setEditingStepIndex(null);
     }
@@ -179,6 +187,7 @@ export function useRecipes() {
     setEditingStepIndex(null);
     setDuplicatingFromRecipe(null);
     setNewRecipe(EMPTY_RECIPE);
+    setRecipeFormSnapshot(null);
     setStepInput(EMPTY_STEP_INPUT);
     setStepTitleError(false);
 
@@ -316,7 +325,7 @@ export function useRecipes() {
   }, [undoArchiveToast, handleUnarchiveRecipe]);
 
   const handleEditRecipe = useCallback((recipe, navigateTo) => {
-    setNewRecipe({
+    const formData = {
       name: recipe.name,
       method: recipe.method || 'V60',
       coffee_g: recipe.coffee_g,
@@ -326,7 +335,9 @@ export function useRecipes() {
       steps: [...recipe.steps],
       is_favorite: Boolean(recipe.is_favorite),
       is_archived: Boolean(recipe.is_archived)
-    });
+    };
+    setNewRecipe(formData);
+    setRecipeFormSnapshot(cloneFormData(formData));
     setEditingRecipeId(recipe.id);
     setDuplicatingFromRecipe(null);
     setIsCreating(true);
@@ -344,7 +355,7 @@ export function useRecipes() {
     }
 
     setDuplicatingFromRecipe(recipe);
-    setNewRecipe({
+    const formData = {
       name: copyName,
       method: recipe.method || 'V60',
       coffee_g: recipe.coffee_g,
@@ -354,7 +365,9 @@ export function useRecipes() {
       steps: recipe.steps ? recipe.steps.map((s) => ({ ...s })) : [],
       is_favorite: false,
       is_archived: false
-    });
+    };
+    setNewRecipe(formData);
+    setRecipeFormSnapshot(cloneFormData(formData));
     setEditingRecipeId(null);
     setSummaryRecipe(null);
     setIsCreating(true);
@@ -364,6 +377,7 @@ export function useRecipes() {
   const handleNewRecipeClick = useCallback((navigateTo) => {
     setDuplicatingFromRecipe(null);
     setNewRecipe(EMPTY_RECIPE);
+    setRecipeFormSnapshot(cloneFormData(EMPTY_RECIPE));
     setEditingRecipeId(null);
     setIsCreating(true);
     navigateTo('edit-recipe');
@@ -598,6 +612,7 @@ export function useRecipes() {
     setSaveSuccessMessage,
     newRecipe,
     setNewRecipe,
+    isRecipeFormDirty,
     stepInput,
     setStepInput,
     stepTitleError,

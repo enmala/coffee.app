@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { safeGetItem, safeSetItem } from '../utils/storageUtils';
 import { DEFAULT_BEANS } from '../constants/defaultData';
 import { normalizeBean, normalizeBeanRating } from '../utils/beanRating';
+import { cloneFormData, isDeepEqual } from '../utils/formUtils';
 
 const EMPTY_BEAN = {
   name: '',
@@ -30,8 +31,14 @@ export function useBeans() {
   const [isEditingBean, setIsEditingBean] = useState(false);
   const [editingBeanId, setEditingBeanId] = useState(null);
   const [newBean, setNewBean] = useState(EMPTY_BEAN);
+  const [beanFormSnapshot, setBeanFormSnapshot] = useState(null);
   const [customTastingNote, setCustomTastingNote] = useState('');
   const [beanSearchQuery, setBeanSearchQuery] = useState('');
+
+  const isBeanFormDirty = useMemo(
+    () => beanFormSnapshot !== null && !isDeepEqual(newBean, beanFormSnapshot),
+    [newBean, beanFormSnapshot]
+  );
   const [beanToDelete, setBeanToDelete] = useState(null);
   const [beanToShare, setBeanToShare] = useState(null);
   const [beanToImport, setBeanToImport] = useState(null);
@@ -48,6 +55,7 @@ export function useBeans() {
       setIsEditingBean(false);
       setEditingBeanId(null);
       setNewBean(EMPTY_BEAN);
+      setBeanFormSnapshot(null);
     }
 
     if (state.view === 'share-bean' && state.beanId) {
@@ -86,6 +94,7 @@ export function useBeans() {
     setIsEditingBean(false);
     setEditingBeanId(null);
     setNewBean(EMPTY_BEAN);
+    setBeanFormSnapshot(null);
     if (safeBack) safeBack('edit-bean');
   }, []);
 
@@ -147,7 +156,7 @@ export function useBeans() {
   }, [newBean, editingBeanId, handleCancelBean]);
 
   const handleStartEditBean = useCallback((bean, navigateTo) => {
-    setNewBean({
+    const formData = {
       name: bean.name,
       roaster: bean.roaster || '',
       origin: bean.origin || '',
@@ -164,7 +173,9 @@ export function useBeans() {
       tasting_notes: bean.tasting_notes || [],
       notes: bean.notes || '',
       rating: normalizeBeanRating(bean.rating)
-    });
+    };
+    setNewBean(formData);
+    setBeanFormSnapshot(cloneFormData(formData));
     setEditingBeanId(bean.id);
     setIsEditingBean(true);
     navigateTo('edit-bean', { beanId: bean.id });
@@ -172,6 +183,7 @@ export function useBeans() {
 
   const handleStartNewBean = useCallback((navigateTo) => {
     setNewBean(EMPTY_BEAN);
+    setBeanFormSnapshot(cloneFormData(EMPTY_BEAN));
     setEditingBeanId(null);
     setIsEditingBean(true);
     navigateTo('edit-bean');
@@ -240,6 +252,7 @@ export function useBeans() {
     setEditingBeanId,
     newBean,
     setNewBean,
+    isBeanFormDirty,
     customTastingNote,
     setCustomTastingNote,
     beanSearchQuery,

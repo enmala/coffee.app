@@ -323,7 +323,7 @@ describe('Borradores pendientes en el editor de pasos y notas de cata', () => {
     expect(screen.queryByText('Nueva Receta')).not.toBeInTheDocument();
   });
 
-  test('dirty step editor blocks jumping directly to main via history and only discards the step', () => {
+  const withRealHistoryStack = (runTest) => {
     const stack = [{ view: 'main' }];
     let currentIndex = 0;
 
@@ -355,6 +355,27 @@ describe('Borradores pendientes en el editor de pasos y notas de cata', () => {
     window.history.back = backSpy;
 
     try {
+      runTest({
+        backSpy,
+        jumpToMain: () => {
+          currentIndex = 0;
+          window.dispatchEvent(new PopStateEvent('popstate', { state: stack[0] }));
+        }
+      });
+    } finally {
+      window.history.pushState = originalPushState;
+      window.history.replaceState = originalReplaceState;
+      window.history.back = originalBack;
+      if (stateDescriptor) {
+        Object.defineProperty(window.history, 'state', stateDescriptor);
+      } else {
+        delete window.history.state;
+      }
+    }
+  };
+
+  test('dirty step editor blocks jumping directly to main via history and only discards the step', () => {
+    withRealHistoryStack(({ backSpy, jumpToMain }) => {
       render(<App />);
 
       fireEvent.click(screen.getByText('+ Nueva Receta'));
@@ -363,8 +384,7 @@ describe('Borradores pendientes en el editor de pasos y notas de cata', () => {
 
       // Simular salto directo en el historial desde step-editor hasta main
       act(() => {
-        currentIndex = 0;
-        window.dispatchEvent(new PopStateEvent('popstate', { state: stack[0] }));
+        jumpToMain();
       });
 
       expect(screen.getByText('Descartar cambios')).toBeInTheDocument();
@@ -382,16 +402,33 @@ describe('Borradores pendientes en el editor de pasos y notas de cata', () => {
         window.history.back();
       });
       expect(screen.queryByText('Nueva Receta')).not.toBeInTheDocument();
-    } finally {
-      window.history.pushState = originalPushState;
-      window.history.replaceState = originalReplaceState;
-      window.history.back = originalBack;
-      if (stateDescriptor) {
-        Object.defineProperty(window.history, 'state', stateDescriptor);
-      } else {
-        delete window.history.state;
-      }
-    }
+    });
+  });
+
+  test('saving step after continuing from blocked popstate to main replaces history with edit-recipe', () => {
+    withRealHistoryStack(({ backSpy, jumpToMain }) => {
+      render(<App />);
+
+      fireEvent.click(screen.getByText('+ Nueva Receta'));
+      fireEvent.click(screen.getByText('+ Agregar Paso'));
+      fireEvent.change(screen.getByPlaceholderText('Título del paso'), { target: { value: 'Paso recuperado' } });
+
+      act(() => {
+        jumpToMain();
+      });
+
+      expect(screen.getByText('Descartar cambios')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Seguir editando' }));
+      expect(screen.queryByText('Descartar cambios')).not.toBeInTheDocument();
+
+      // Guardar el paso debe cerrar el editor reemplazando step-editor por edit-recipe sin llamar a back()
+      fireEvent.click(screen.getByText('+ Agregar Paso a la lista'));
+      expect(backSpy).not.toHaveBeenCalled();
+      expect(window.history.state).toEqual(expect.objectContaining({ view: 'edit-recipe' }));
+      expect(screen.queryByText('Cancelar edición')).not.toBeInTheDocument();
+      expect(screen.getByText('Nueva Receta')).toBeInTheDocument();
+      expect(screen.getByText(/Paso recuperado/)).toBeInTheDocument();
+    });
   });
 
   test('a typed but unsubmitted tasting note marks the bean form as dirty', () => {

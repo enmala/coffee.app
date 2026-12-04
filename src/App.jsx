@@ -328,8 +328,8 @@ export default function App() {
   }, [confirmImportRecipe, showAlert, syncStateWithHistory, setActiveTab]);
 
   const onAddStepToForm = useCallback(() => {
-    handleAddStepToForm({ showAlert, safeBack });
-  }, [handleAddStepToForm, showAlert, safeBack]);
+    handleAddStepToForm({ showAlert, onClose: onCloseStepEditor });
+  }, [handleAddStepToForm, showAlert, onCloseStepEditor]);
 
   const onOpenStepEditor = useCallback((idx) => {
     handleOpenStepEditor(idx, navigateTo);

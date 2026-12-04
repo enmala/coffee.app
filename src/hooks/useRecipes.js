@@ -454,7 +454,7 @@ export function useRecipes() {
     if (setActiveTab) setActiveTab('recipes');
   }, [recipeToImport, recipes]);
 
-  const handleAddStepToForm = useCallback(({ showAlert, safeBack }) => {
+  const handleAddStepToForm = useCallback(({ showAlert, safeBack, onClose }) => {
     if (!stepInput.title.trim()) {
       setStepTitleError(true);
       showAlert("Por favor ingresa un título para el paso.", "error");
@@ -490,7 +490,11 @@ export function useRecipes() {
         ]
       }));
     }
-    handleCloseStepEditor(safeBack);
+    if (onClose) {
+      onClose();
+    } else {
+      handleCloseStepEditor(safeBack);
+    }
   }, [stepInput, editingStepIndex, handleCloseStepEditor]);
 
   const handleOpenStepEditor = useCallback((idx = null, navigateTo) => {

@@ -129,6 +129,10 @@ export function useRecipes() {
     if (state.view === 'edit-recipe') {
       setIsCreating(true);
       setEditingRecipeId(state.recipeId || null);
+      setStepInput(EMPTY_STEP_INPUT);
+      setStepFormSnapshot(null);
+      setEditingStepIndex(null);
+      setStepTitleError(false);
     } else if (state.view !== 'step-editor') {
       setIsCreating(false);
       setEditingRecipeId(null);

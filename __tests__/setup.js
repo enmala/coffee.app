@@ -111,6 +111,14 @@ Object.defineProperty(window, 'matchMedia', {
 window.URL.createObjectURL = vi.fn().mockReturnValue('mock-url');
 window.URL.revokeObjectURL = vi.fn();
 
+// Mock global fetch by default so offline/sandboxed tests do not trigger background network errors
+if (typeof globalThis.fetch !== 'function' || !vi.isMockFunction(globalThis.fetch)) {
+  globalThis.fetch = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ recipes: [] }),
+  });
+}
+
 // Polyfill Blob.prototype.stream for jsdom (not provided by jsdom but available in browsers).
 // This allows the native CompressionStream/DecompressionStream code paths in coffeeUtils.jsx
 // to execute without falling back to the uncompressed base64 path.

@@ -323,6 +323,26 @@ describe('Borradores pendientes en el editor de pasos y notas de cata', () => {
     expect(screen.queryByText('Nueva Receta')).not.toBeInTheDocument();
   });
 
+  test('dirty step editor blocks jumping directly to main via history and only discards the step', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByText('+ Nueva Receta'));
+    fireEvent.click(screen.getByText('+ Agregar Paso'));
+    fireEvent.change(screen.getByPlaceholderText('Título del paso'), { target: { value: 'Borrador protegido' } });
+
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: { view: 'main' } }));
+    });
+
+    expect(screen.getByText('Descartar cambios')).toBeInTheDocument();
+    expect(screen.getByText(/en este paso/i)).toBeInTheDocument();
+    expect(screen.getByText('Cancelar edición')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, descartar' }));
+    expect(screen.queryByText('Cancelar edición')).not.toBeInTheDocument();
+    expect(screen.getByText('Nueva Receta')).toBeInTheDocument();
+  });
+
   test('a typed but unsubmitted tasting note marks the bean form as dirty', () => {
     render(<App />);
 

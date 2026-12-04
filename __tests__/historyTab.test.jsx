@@ -98,7 +98,7 @@ describe('Diferenciación visual del tab de Historial', () => {
     ]));
     render(<App />);
 
-    fireEvent.click(screen.getByTitle('Historial de preparaciones (1 registros)'));
+    fireEvent.click(screen.getByTitle('Historial de preparaciones (1 registro)'));
     expect(screen.getByText('★★★★☆')).toBeInTheDocument();
     expect(screen.getByText('Dulce')).toBeInTheDocument();
     expect(screen.getByText('Afrutado')).toBeInTheDocument();

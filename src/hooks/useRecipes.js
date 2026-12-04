@@ -129,6 +129,10 @@ export function useRecipes() {
     if (state.view === 'edit-recipe') {
       setIsCreating(true);
       setEditingRecipeId(state.recipeId || null);
+      setStepInput(EMPTY_STEP_INPUT);
+      setStepFormSnapshot(null);
+      setEditingStepIndex(null);
+      setStepTitleError(false);
     } else if (state.view !== 'step-editor') {
       setIsCreating(false);
       setEditingRecipeId(null);
@@ -188,7 +192,7 @@ export function useRecipes() {
     setStepFormSnapshot(null);
     setEditingStepIndex(null);
     setStepTitleError(false);
-    safeBack('step-editor');
+    if (safeBack) safeBack('step-editor');
   }, []);
 
   const handleCancelForm = useCallback((isSaving = false, { safeBack, syncStateWithHistory } = {}) => {
@@ -450,7 +454,7 @@ export function useRecipes() {
     if (setActiveTab) setActiveTab('recipes');
   }, [recipeToImport, recipes]);
 
-  const handleAddStepToForm = useCallback(({ showAlert, safeBack }) => {
+  const handleAddStepToForm = useCallback(({ showAlert, safeBack, onClose }) => {
     if (!stepInput.title.trim()) {
       setStepTitleError(true);
       showAlert("Por favor ingresa un título para el paso.", "error");
@@ -486,7 +490,11 @@ export function useRecipes() {
         ]
       }));
     }
-    handleCloseStepEditor(safeBack);
+    if (onClose) {
+      onClose();
+    } else {
+      handleCloseStepEditor(safeBack);
+    }
   }, [stepInput, editingStepIndex, handleCloseStepEditor]);
 
   const handleOpenStepEditor = useCallback((idx = null, navigateTo) => {

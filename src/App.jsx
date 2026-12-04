@@ -42,6 +42,7 @@ export default function App() {
   const recipeLibraryState = useRecipeLibrary({ userRecipes: recipesState.recipes });
 
   const formGuardRef = useRef(() => null);
+  const stepEditorMissingEditRecipeParentRef = useRef(false);
   const [discardTarget, setDiscardTarget] = useState(null);
 
   const {
@@ -164,10 +165,13 @@ export default function App() {
   // cambios sin guardar en los formularios de receta o grano.
   useEffect(() => {
     formGuardRef.current = (nextView) => {
-      // Editor de pasos abierto con borrador pendiente: bloquea el retroceso
+      // Editor de pasos abierto con borrador pendiente: bloquea cualquier retroceso que salga de él
       const leavingStepEditor =
-        isStepFormOpen && nextView === 'edit-recipe' && isStepFormDirty;
+        isStepFormOpen && nextView !== 'step-editor' && isStepFormDirty;
       if (leavingStepEditor) {
+        if (nextView !== 'edit-recipe') {
+          stepEditorMissingEditRecipeParentRef.current = true;
+        }
         setDiscardTarget('step');
         return { view: 'step-editor', stepIndex: editingStepIndex ?? undefined };
       }
@@ -266,9 +270,24 @@ export default function App() {
     handleSaveRecipe(e, { showAlert, syncStateWithHistory, safeBack });
   }, [handleSaveRecipe, showAlert, syncStateWithHistory, safeBack]);
 
+  useEffect(() => {
+    if (!isStepFormOpen) {
+      stepEditorMissingEditRecipeParentRef.current = false;
+    }
+  }, [isStepFormOpen]);
+
   const onCloseStepEditor = useCallback(() => {
+    if (stepEditorMissingEditRecipeParentRef.current) {
+      stepEditorMissingEditRecipeParentRef.current = false;
+      handleCloseStepEditor();
+      window.history.replaceState(
+        { view: 'edit-recipe', recipeId: editingRecipeId || undefined },
+        ''
+      );
+      return;
+    }
     handleCloseStepEditor(safeBack);
-  }, [handleCloseStepEditor, safeBack]);
+  }, [handleCloseStepEditor, safeBack, editingRecipeId]);
 
   // Cancelar con cambios sin guardar requiere confirmación previa
   const onRequestCancelRecipeForm = useCallback(() => {
@@ -309,8 +328,8 @@ export default function App() {
   }, [confirmImportRecipe, showAlert, syncStateWithHistory, setActiveTab]);
 
   const onAddStepToForm = useCallback(() => {
-    handleAddStepToForm({ showAlert, safeBack });
-  }, [handleAddStepToForm, showAlert, safeBack]);
+    handleAddStepToForm({ showAlert, onClose: onCloseStepEditor });
+  }, [handleAddStepToForm, showAlert, onCloseStepEditor]);
 
   const onOpenStepEditor = useCallback((idx) => {
     handleOpenStepEditor(idx, navigateTo);
@@ -576,7 +595,7 @@ export default function App() {
               <button
                 onClick={() => setActiveTab('history')}
                 className={`flex-1 pb-2.5 text-center font-bold text-sm border-b-2 transition cursor-pointer flex items-center justify-center gap-1.5 ${activeTab === 'history' ? 'border-indigo-600 dark:border-indigo-400 text-indigo-700 dark:text-indigo-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'}`}
-                title={`Historial de preparaciones${history.length > 0 ? ` (${history.length} registros)` : ''}`}
+                title={`Historial de preparaciones${history.length > 0 ? ` (${history.length} registro${history.length === 1 ? '' : 's'})` : ''}`}
               >
                 <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                   <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />

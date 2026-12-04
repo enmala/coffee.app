@@ -42,6 +42,7 @@ export default function App() {
   const recipeLibraryState = useRecipeLibrary({ userRecipes: recipesState.recipes });
 
   const formGuardRef = useRef(() => null);
+  const stepEditorMissingEditRecipeParentRef = useRef(false);
   const [discardTarget, setDiscardTarget] = useState(null);
 
   const {
@@ -168,6 +169,9 @@ export default function App() {
       const leavingStepEditor =
         isStepFormOpen && nextView !== 'step-editor' && isStepFormDirty;
       if (leavingStepEditor) {
+        if (nextView !== 'edit-recipe') {
+          stepEditorMissingEditRecipeParentRef.current = true;
+        }
         setDiscardTarget('step');
         return { view: 'step-editor', stepIndex: editingStepIndex ?? undefined };
       }
@@ -266,9 +270,24 @@ export default function App() {
     handleSaveRecipe(e, { showAlert, syncStateWithHistory, safeBack });
   }, [handleSaveRecipe, showAlert, syncStateWithHistory, safeBack]);
 
+  useEffect(() => {
+    if (!isStepFormOpen) {
+      stepEditorMissingEditRecipeParentRef.current = false;
+    }
+  }, [isStepFormOpen]);
+
   const onCloseStepEditor = useCallback(() => {
+    if (stepEditorMissingEditRecipeParentRef.current) {
+      stepEditorMissingEditRecipeParentRef.current = false;
+      handleCloseStepEditor();
+      window.history.replaceState(
+        { view: 'edit-recipe', recipeId: editingRecipeId || undefined },
+        ''
+      );
+      return;
+    }
     handleCloseStepEditor(safeBack);
-  }, [handleCloseStepEditor, safeBack]);
+  }, [handleCloseStepEditor, safeBack, editingRecipeId]);
 
   // Cancelar con cambios sin guardar requiere confirmación previa
   const onRequestCancelRecipeForm = useCallback(() => {

@@ -324,23 +324,74 @@ describe('Borradores pendientes en el editor de pasos y notas de cata', () => {
   });
 
   test('dirty step editor blocks jumping directly to main via history and only discards the step', () => {
-    render(<App />);
+    const stack = [{ view: 'main' }];
+    let currentIndex = 0;
 
-    fireEvent.click(screen.getByText('+ Nueva Receta'));
-    fireEvent.click(screen.getByText('+ Agregar Paso'));
-    fireEvent.change(screen.getByPlaceholderText('Título del paso'), { target: { value: 'Borrador protegido' } });
+    const originalPushState = window.history.pushState;
+    const originalReplaceState = window.history.replaceState;
+    const originalBack = window.history.back;
+    const stateDescriptor = Object.getOwnPropertyDescriptor(window.history, 'state');
 
-    act(() => {
-      window.dispatchEvent(new PopStateEvent('popstate', { state: { view: 'main' } }));
+    Object.defineProperty(window.history, 'state', {
+      configurable: true,
+      get: () => stack[currentIndex]
     });
 
-    expect(screen.getByText('Descartar cambios')).toBeInTheDocument();
-    expect(screen.getByText(/en este paso/i)).toBeInTheDocument();
-    expect(screen.getByText('Cancelar edición')).toBeInTheDocument();
+    window.history.pushState = vi.fn((state) => {
+      stack.splice(currentIndex + 1, stack.length - currentIndex - 1, state);
+      currentIndex = stack.length - 1;
+    });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Sí, descartar' }));
-    expect(screen.queryByText('Cancelar edición')).not.toBeInTheDocument();
-    expect(screen.getByText('Nueva Receta')).toBeInTheDocument();
+    window.history.replaceState = vi.fn((state) => {
+      stack[currentIndex] = state;
+    });
+
+    const backSpy = vi.fn(() => {
+      if (currentIndex > 0) {
+        currentIndex -= 1;
+        window.dispatchEvent(new PopStateEvent('popstate', { state: stack[currentIndex] }));
+      }
+    });
+    window.history.back = backSpy;
+
+    try {
+      render(<App />);
+
+      fireEvent.click(screen.getByText('+ Nueva Receta'));
+      fireEvent.click(screen.getByText('+ Agregar Paso'));
+      fireEvent.change(screen.getByPlaceholderText('Título del paso'), { target: { value: 'Borrador protegido' } });
+
+      // Simular salto directo en el historial desde step-editor hasta main
+      act(() => {
+        currentIndex = 0;
+        window.dispatchEvent(new PopStateEvent('popstate', { state: stack[0] }));
+      });
+
+      expect(screen.getByText('Descartar cambios')).toBeInTheDocument();
+      expect(screen.getByText(/en este paso/i)).toBeInTheDocument();
+      expect(screen.getByText('Cancelar edición')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Sí, descartar' }));
+      expect(backSpy).not.toHaveBeenCalled();
+      expect(window.history.state).toEqual(expect.objectContaining({ view: 'edit-recipe' }));
+      expect(screen.queryByText('Cancelar edición')).not.toBeInTheDocument();
+      expect(screen.getByText('Nueva Receta')).toBeInTheDocument();
+
+      // Un retroceso real desde edit-recipe ahora vuelve a main y cierra el formulario limpio
+      act(() => {
+        window.history.back();
+      });
+      expect(screen.queryByText('Nueva Receta')).not.toBeInTheDocument();
+    } finally {
+      window.history.pushState = originalPushState;
+      window.history.replaceState = originalReplaceState;
+      window.history.back = originalBack;
+      if (stateDescriptor) {
+        Object.defineProperty(window.history, 'state', stateDescriptor);
+      } else {
+        delete window.history.state;
+      }
+    }
   });
 
   test('a typed but unsubmitted tasting note marks the bean form as dirty', () => {

@@ -192,7 +192,7 @@ export function useRecipes() {
     setStepFormSnapshot(null);
     setEditingStepIndex(null);
     setStepTitleError(false);
-    safeBack('step-editor');
+    if (safeBack) safeBack('step-editor');
   }, []);
 
   const handleCancelForm = useCallback((isSaving = false, { safeBack, syncStateWithHistory } = {}) => {

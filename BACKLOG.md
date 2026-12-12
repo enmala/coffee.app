@@ -36,12 +36,6 @@ Los agentes de IA deben leer este archivo para saber qué implementar a continua
   - *Etiquetas:* [Prioridad: Media] [Complejidad: Baja]
   - *Descripción:* Emitir avisos anticipados sutiles (pulsos hápticos o pitidos cortos a los 3, 2 y 1 segundos restantes de cada paso) para que el barista prepare el vertido antes de que el paso concluya. Además, diferenciar acústicamente el tono de finalización completa de la receta respecto al cambio de paso intermedio.
 
-- [x] **Mejoras de Interfaz**
-  - *Etiquetas:* [Prioridad: Media] [Complejidad: Baja]
-  - [x] En los formularios de edición de recetas y granos agregar un indicador de cambios sin guardar.
-  - [x] En la edición de recetas mostrar un resumen en tiempo real (pasos totales, agua acumulada, tiempo total)
-  - [x] Diferenciar tab de historial de los de recetas y granos
-
 ---
 
 ## ✅ Completado
@@ -124,7 +118,11 @@ Los agentes de IA deben leer este archivo para saber qué implementar a continua
 - [x] Sistema de favoritos con UI mejorada para el modal de resumen y formularios (v1.1.0).
 - [x] Mejora de navegación con API History y manejo de estados de vistas (v1.0.0).
 - [x] Implementación inicial: localStorage, agrupamiento por métodos, resumen de receta, temporizador por etapas, historial, temas, import/export JSON y configuracion PWA.
-
+- [x] **Mejoras de Interfaz**
+  - *Etiquetas:* [Prioridad: Media] [Complejidad: Baja]
+  - [x] En los formularios de edición de recetas y granos agregar un indicador de cambios sin guardar.
+  - [x] En la edición de recetas mostrar un resumen en tiempo real (pasos totales, agua acumulada, tiempo total)
+  - [x] Diferenciar tab de historial de los de recetas y granos
 
 ---
 

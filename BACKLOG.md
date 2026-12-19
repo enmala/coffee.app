@@ -36,9 +36,22 @@ Los agentes de IA deben leer este archivo para saber qué implementar a continua
   - *Etiquetas:* [Prioridad: Media] [Complejidad: Baja]
   - *Descripción:* Emitir avisos anticipados sutiles (pulsos hápticos o pitidos cortos a los 3, 2 y 1 segundos restantes de cada paso) para que el barista prepare el vertido antes de que el paso concluya. Además, diferenciar acústicamente el tono de finalización completa de la receta respecto al cambio de paso intermedio.
 
+- [ ] **Carga progresiva en el historial**
+  - *Etiquetas:* [Prioridad: Media] [Complejidad: Baja]
+  - *Descripción:* Cuando el historial acumule muchos meses o entradas en `localStorage`, mostrar inicialmente solo los últimos N registros (o los últimos 2–3 meses) junto con un botón *"Mostrar meses anteriores"* para evitar renderizar cientos de tarjetas de golpe en dispositivos móviles.
+
+- [ ] **Reubicar o suavizar la acción "Limpiar todo" del historial**
+  - *Etiquetas:* [Prioridad: Baja] [Complejidad: Baja]
+  - *Descripción:* Mover el botón *"Limpiar todo"* fuera de la cabecera principal del historial (por ejemplo, dentro de un menú contextual `•••` o en la vista de Configuración) para reducir el ruido visual y el riesgo de borrado accidental cuando se acumulan meses de datos.
+
+- [ ] **Persistir `bean_id` en las entradas del historial**
+  - *Etiquetas:* [Prioridad: Baja] [Complejidad: Baja]
+  - *Descripción:* Guardar también el identificador único `bean_id` (además de `bean_name`) al registrar una extracción en `useHistory.js` para mantener la trazabilidad y el agrupamiento/filtrado correcto incluso si el usuario renombra un grano posteriormente (con retrocompatibilidad para registros antiguos que solo tienen `bean_name`).
+
 ---
 
 ## ✅ Completado
+- [x] **Agrupamiento por meses, búsqueda, filtros y resumen en el Historial (`v1.23.0`)**: nueva utilidad `src/utils/historyUtils.js` para agrupar extracciones por mes/año (colapsables, con el mes más reciente expandido por defecto y expansión automática al filtrar), búsqueda en tiempo real por receta/grano/método/notas, panel colapsable de filtros combinables (grano, método, puntuación incluyendo *sin catación*, y descriptor), chips activos removibles con acción rápida *"Limpiar filtros"*, resumen contextual de los registros visibles (total, ★ promedio y método más usado) y estado vacío para búsquedas sin resultados, manteniendo la estética índigo de la pestaña y pruebas dedicadas.
 - [x] **Splash screen integrada con la identidad visual (`v1.22.2`)**: rediseño del icono PWA/TWA con fondo full-bleed `#020617` y halo cálido interior, eliminado el cuadrado contrastante del recurso de splash al hacer coincidir los bordes del asset con el fondo de lanzamiento; regeneración de los iconos de 192 y 512 px y prueba de regresión que verifica la continuidad de color y las dimensiones requeridas.
 - [x] **Ajustes en guardia de navegación, tests offline y metadatos (`v1.22.1`)**: corrección de la guardia `beforePopState` en `App.jsx` para interceptar cualquier salida del editor de pasos con borrador pendiente (incluyendo saltos directos a `main`), limpieza de estado residual de paso al volver a `edit-recipe` en `useRecipes.js`, concordancia singular/plural en el tooltip del contador de Historial, mock por defecto de `fetch` en `__tests__/setup.js` para evitar errores de teardown en entornos sin red, y sincronización de versión en `package-lock.json` y `twa-manifest.json`.
 - [x] **Indicador de cambios sin guardar en formularios (`v1.22.0`)**: detección de estado "sucio" en los formularios de receta y grano mediante snapshot inmutable del estado inicial al abrir el formulario (nuevo, edición o duplicado) y comparación profunda (`isDeepEqual`/`cloneFormData` en `src/utils/formUtils.js`); badge ámbar "Cambios sin guardar" con punto pulsante en la cabecera de ambos formularios, énfasis visual en el botón Guardar y confirmación de descarte (variante `warning` de `ConfirmModal`) al cancelar vía botón "Cancelar", cerrar (×) o gesto de retroceso del navegador/TWA (guardia `beforePopState` en `useNavigation` que restaura la entrada del historial y bloquea la navegación); las recetas duplicadas parten limpias porque la copia es la nueva línea base, y los tests cubren badge, revertir cambios, cancelación directa en formularios limpios, confirmación de descarte, bloqueo por popstate en recetas y granos, guardianía al guardar y 17 casos nuevos en `__tests__/unsavedChanges.test.jsx`.

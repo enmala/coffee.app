@@ -152,4 +152,22 @@ describe('SettingsModal', () => {
     );
     expect(opener).toHaveFocus();
   });
+
+  test('renders clear history action disabled when history is empty and enabled when entries exist', () => {
+    const onClearHistory = vi.fn();
+    const { rerender } = render(<SettingsModal {...createProps({ historyCount: 0, onClearHistory })} />);
+
+    expect(screen.getByText('No hay registros guardados.')).toBeInTheDocument();
+    const emptyButton = screen.getByRole('button', { name: 'Limpiar historial' });
+    expect(emptyButton).toBeDisabled();
+
+    rerender(<SettingsModal {...createProps({ historyCount: 1, onClearHistory })} />);
+    expect(screen.getByText('1 preparación registrada.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Limpiar historial' })).toBeEnabled();
+
+    rerender(<SettingsModal {...createProps({ historyCount: 3, onClearHistory })} />);
+    expect(screen.getByText('3 preparaciones registradas.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar historial' }));
+    expect(onClearHistory).toHaveBeenCalledTimes(1);
+  });
 });

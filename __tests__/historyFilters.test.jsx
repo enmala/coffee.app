@@ -75,7 +75,6 @@ const renderHistoryTab = (history = sampleHistory) => {
     history,
     autoLogEnabled: true,
     setAutoLogEnabled: vi.fn(),
-    onClearHistory: vi.fn(),
     editingHistoryId: null,
     setEditingHistoryId: vi.fn(),
     editingHistoryNotes: '',

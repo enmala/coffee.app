@@ -157,7 +157,6 @@ export default function App() {
     handleConfirmDeleteHistoryEntry,
     handleConfirmClearHistory,
     handleUpdateHistoryEntry,
-    handleOpenClearHistory,
     handleTimerComplete
   } = historyState;
 
@@ -216,6 +215,7 @@ export default function App() {
     showAlert,
     syncStateWithHistory,
     navigateTo,
+    replaceView,
     safeBack,
     closeTimer,
     closeSettings,
@@ -451,6 +451,10 @@ export default function App() {
     closeDeleteHistoryEntry(safeBack);
   }, [closeDeleteHistoryEntry, safeBack]);
 
+  const onRequestClearHistory = useCallback(() => {
+    replaceView('clear-history');
+  }, [replaceView]);
+
   const onCloseClearHistory = useCallback(() => {
     closeClearHistory(safeBack);
   }, [closeClearHistory, safeBack]);
@@ -657,7 +661,6 @@ export default function App() {
                 history={history}
                 autoLogEnabled={autoLogEnabled}
                 setAutoLogEnabled={setAutoLogEnabled}
-                onClearHistory={handleOpenClearHistory}
                 editingHistoryId={editingHistoryId}
                 setEditingHistoryId={setEditingHistoryId}
                 editingHistoryNotes={editingHistoryNotes}
@@ -716,6 +719,8 @@ export default function App() {
           setVibrationType={setVibrationType}
           onUnifiedImportJson={handleUnifiedImportJson}
           onImportFromClipboard={handleImportFromClipboard}
+          historyCount={history.length}
+          onClearHistory={onRequestClearHistory}
         />
 
         <AboutModal

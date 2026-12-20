@@ -157,7 +157,6 @@ export default function App() {
     handleConfirmDeleteHistoryEntry,
     handleConfirmClearHistory,
     handleUpdateHistoryEntry,
-    handleOpenClearHistory,
     handleTimerComplete
   } = historyState;
 
@@ -216,6 +215,7 @@ export default function App() {
     showAlert,
     syncStateWithHistory,
     navigateTo,
+    replaceView,
     safeBack,
     closeTimer,
     closeSettings,
@@ -452,9 +452,8 @@ export default function App() {
   }, [closeDeleteHistoryEntry, safeBack]);
 
   const onRequestClearHistory = useCallback(() => {
-    closeSettings();
-    handleOpenClearHistory();
-  }, [closeSettings, handleOpenClearHistory]);
+    replaceView('clear-history');
+  }, [replaceView]);
 
   const onCloseClearHistory = useCallback(() => {
     closeClearHistory(safeBack);

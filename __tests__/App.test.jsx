@@ -827,14 +827,20 @@ describe('App Component', () => {
     expect(screen.queryByText('Limpiar todo')).not.toBeInTheDocument();
     
     fireEvent.click(screen.getByTitle('Configuración'));
+    const backSpy = vi.spyOn(window.history, 'back');
     fireEvent.click(screen.getByRole('button', { name: 'Limpiar historial' }));
     
+    // Verify history entry is replaced with clear-history (no back() race condition)
+    expect(backSpy).not.toHaveBeenCalled();
+    expect(window.history.state).toEqual({ view: 'clear-history' });
+    expect(screen.queryByRole('dialog', { name: 'Configuración' })).not.toBeInTheDocument();
     // Verify custom modal is shown
     expect(screen.getByText('Limpiar Historial')).toBeInTheDocument();
     
     // Click Cancelar in custom modal
     const cancelBtn = screen.getByRole('button', { name: 'Cancelar' });
     fireEvent.click(cancelBtn);
+    backSpy.mockRestore();
     
     expect(screen.queryByText('Limpiar Historial')).not.toBeInTheDocument();
     expect(screen.getByText(/Sabor amargo/i)).toBeInTheDocument();

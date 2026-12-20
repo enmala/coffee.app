@@ -83,6 +83,11 @@ export function useNavigation({ recipesSync, beansSync, historySync, recipes, se
     syncStateWithHistory({ view, ...data });
   }, [syncStateWithHistory]);
 
+  const replaceView = useCallback((view, data = {}) => {
+    window.history.replaceState({ view, ...data }, '');
+    syncStateWithHistory({ view, ...data });
+  }, [syncStateWithHistory]);
+
   const safeBack = useCallback((targetView) => {
     const isTest = typeof globalThis.__vitest_worker__ !== 'undefined' || typeof globalThis.vi !== 'undefined' || typeof globalThis.describe !== 'undefined';
     if (window.history.state && window.history.state.view === targetView) {
@@ -379,6 +384,7 @@ export function useNavigation({ recipesSync, beansSync, historySync, recipes, se
     showAlert,
     syncStateWithHistory,
     navigateTo,
+    replaceView,
     safeBack,
     closeTimer,
     closeSettings,

@@ -22,7 +22,6 @@ export default function HistoryTab({
   history,
   autoLogEnabled,
   setAutoLogEnabled,
-  onClearHistory,
   editingHistoryId,
   setEditingHistoryId,
   editingHistoryNotes,
@@ -268,25 +267,15 @@ export default function HistoryTab({
     <div className="space-y-4">
       <div className="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-3">
         <h2 className="text-xl font-bold text-slate-900 dark:text-white">Historial</h2>
-        <div className="flex items-center gap-3">
-          <label className="flex items-center gap-1.5 cursor-pointer text-xs text-slate-500 dark:text-slate-400 select-none font-medium">
-            <input
-              type="checkbox"
-              checked={autoLogEnabled}
-              onChange={(e) => setAutoLogEnabled(e.target.checked)}
-              className="rounded border-slate-300 dark:border-slate-700 text-amber-800 focus:ring-amber-500 w-3.5 h-3.5"
-            />
-            Reg. Auto.
-          </label>
-          {history.length > 0 && (
-            <button
-              onClick={onClearHistory}
-              className="text-xs text-red-500 hover:text-red-700 dark:hover:text-red-400 underline cursor-pointer"
-            >
-              Limpiar todo
-            </button>
-          )}
-        </div>
+        <label className="flex items-center gap-1.5 cursor-pointer text-xs text-slate-500 dark:text-slate-400 select-none font-medium">
+          <input
+            type="checkbox"
+            checked={autoLogEnabled}
+            onChange={(e) => setAutoLogEnabled(e.target.checked)}
+            className="rounded border-slate-300 dark:border-slate-700 text-amber-800 focus:ring-amber-500 w-3.5 h-3.5"
+          />
+          Reg. Auto.
+        </label>
       </div>
 
       {history.length === 0 ? (

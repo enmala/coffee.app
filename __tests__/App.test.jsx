@@ -419,9 +419,9 @@ describe('App Component', () => {
     fireEvent.click(autoLogCheckbox);
     expect(autoLogCheckbox).not.toBeChecked();
     
-    // Click clear all history
-    const clearAllBtn = screen.getByText('Limpiar todo');
-    fireEvent.click(clearAllBtn);
+    // Clear all history from Settings
+    fireEvent.click(screen.getByTitle('Configuración'));
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar historial' }));
     
     const confirmBtn = screen.getByRole('button', { name: 'Sí, Limpiar Todo' });
     fireEvent.click(confirmBtn);
@@ -824,9 +824,10 @@ describe('App Component', () => {
     ]));
     render(<App />);
     fireEvent.click(screen.getByText('Historial'));
+    expect(screen.queryByText('Limpiar todo')).not.toBeInTheDocument();
     
-    const clearAllBtn = screen.getByText('Limpiar todo');
-    fireEvent.click(clearAllBtn);
+    fireEvent.click(screen.getByTitle('Configuración'));
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar historial' }));
     
     // Verify custom modal is shown
     expect(screen.getByText('Limpiar Historial')).toBeInTheDocument();
@@ -855,9 +856,10 @@ describe('App Component', () => {
     ]));
     render(<App />);
     fireEvent.click(screen.getByText('Historial'));
+    expect(screen.queryByText('Limpiar todo')).not.toBeInTheDocument();
     
-    const clearAllBtn = screen.getByText('Limpiar todo');
-    fireEvent.click(clearAllBtn);
+    fireEvent.click(screen.getByTitle('Configuración'));
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar historial' }));
     
     // Verify custom modal is shown
     expect(screen.getByText('Limpiar Historial')).toBeInTheDocument();

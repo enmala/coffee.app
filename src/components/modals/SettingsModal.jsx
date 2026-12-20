@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
-import { GearIcon, SunIcon, MoonIcon, ClipboardIcon, DocumentTextIcon } from '../icons/SvgIcons';
+import { GearIcon, SunIcon, MoonIcon, ClipboardIcon, DocumentTextIcon, TrashIcon } from '../icons/SvgIcons';
 
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]):not([tabindex="-1"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -54,7 +54,9 @@ export default function SettingsModal({
   vibrationType,
   setVibrationType,
   onUnifiedImportJson,
-  onImportFromClipboard
+  onImportFromClipboard,
+  historyCount = 0,
+  onClearHistory
 }) {
   const titleId = useId();
   const descriptionId = useId();
@@ -265,6 +267,40 @@ export default function SettingsModal({
                   ? <SunIcon className="h-4 w-4" aria-hidden="true" />
                   : <MoonIcon className="h-4 w-4" aria-hidden="true" />}
                 {theme === 'dark' ? 'Claro' : 'Oscuro'}
+              </button>
+            </div>
+          </section>
+
+          <section
+            aria-labelledby={`${titleId}-data`}
+            className="mt-3 border-t border-slate-200 pt-3 dark:border-slate-800"
+          >
+            <h4
+              id={`${titleId}-data`}
+              className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400"
+            >
+              Datos
+            </h4>
+            <div className="flex min-h-14 items-center justify-between gap-4 py-2">
+              <div className="min-w-0 text-left">
+                <span className="block text-sm font-bold text-slate-800 dark:text-slate-200">
+                  Historial de preparaciones
+                </span>
+                <span className="mt-0.5 block text-xs leading-snug text-slate-500 dark:text-slate-400">
+                  {historyCount === 0
+                    ? 'No hay registros guardados.'
+                    : `${historyCount} ${historyCount === 1 ? 'preparación registrada' : 'preparaciones registradas'}.`}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={onClearHistory}
+                disabled={historyCount === 0}
+                className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700 transition hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300 dark:hover:bg-red-950/50"
+                title={historyCount === 0 ? 'El historial está vacío' : 'Eliminar todo el historial de preparaciones'}
+              >
+                <TrashIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Limpiar historial
               </button>
             </div>
           </section>
